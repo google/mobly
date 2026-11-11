@@ -753,8 +753,17 @@ class AndroidDevice:
       self._build_info = None
       self._is_rootable = None
       self._is_rebooting = False
-      if self.is_rootable:
-        self.root_adb()
+      try:
+        if self.is_rootable:
+          self.root_adb()
+      except Exception:  # pylint: disable=broad-except
+        try:
+          self.services.start_services(live_service_names)
+        except Exception:  # pylint: disable=broad-except
+          self.log.exception(
+              'Failed to restart services after root_adb failure.'
+          )
+        raise
     self.services.start_services(live_service_names)
 
   @contextlib.contextmanager
@@ -936,6 +945,16 @@ class AndroidDevice:
     self.adb.root()
     # `root` causes the device to temporarily disappear from adb.
     # So we need to wait for the device to come back before proceeding.
+    if adb.is_tcp_device(self.serial):
+      try:
+        self.adb.wait_for_device(timeout=adb.ADB_ROOT_ATTEMPT_TIMEOUT_SEC)
+        return
+      except (adb.AdbError, adb.AdbTimeoutError):
+        self.log.debug(
+            'TCP adb transport offline after `adb root`; reconnecting %s.',
+            self.serial,
+        )
+        self.adb.reconnect_tcp_device()
     self.adb.wait_for_device(timeout=DEFAULT_TIMEOUT_BOOT_COMPLETION_SECOND)
 
   def load_snippet(self, name, package, config=None):
