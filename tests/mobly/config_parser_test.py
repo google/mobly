@@ -56,6 +56,18 @@ class OutputTest(unittest.TestCase):
     config = config_parser._load_config_file(tmp_file_path)
     self.assertEqual(config['TestBeds'][0]['Name'], '\u901a')
 
+  def test_load_test_config_file_with_empty_sections(self):
+    tmp_file_path = os.path.join(self.tmp_dir, 'config.yml')
+    with io.open(tmp_file_path, 'w', encoding='utf-8') as f:
+      f.write('TestBeds:\n')
+      f.write('  - Name: SampleTestBed\n')
+      f.write('    Controllers:\n')
+      f.write('    TestParams:\n')
+
+    config = config_parser.load_test_config_file(tmp_file_path)[0]
+    self.assertEqual(config.controller_configs, {})
+    self.assertEqual(config.user_params, {})
+
   def test_run_config_type(self):
     config = config_parser.TestRunConfig()
     self.assertNotIn('summary_writer', str(config))

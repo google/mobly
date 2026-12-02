@@ -133,11 +133,12 @@ def load_test_config_file(test_config_path, tb_filters=None):
     # Deprecated, use testbed_name
     test_run_config.test_bed_name = test_run_config.testbed_name
     test_run_config.log_path = log_path
-    test_run_config.controller_configs = original_bed_config.get(
-        keys.Config.key_testbed_controllers.value, {}
+    # An empty section in YAML (e.g. a bare `TestParams:`) loads as None.
+    test_run_config.controller_configs = (
+        original_bed_config.get(keys.Config.key_testbed_controllers.value) or {}
     )
-    test_run_config.user_params = original_bed_config.get(
-        keys.Config.key_testbed_test_params.value, {}
+    test_run_config.user_params = (
+        original_bed_config.get(keys.Config.key_testbed_test_params.value) or {}
     )
     test_configs.append(test_run_config)
   return test_configs
