@@ -30,15 +30,39 @@ class MoblyConfigError(Exception):
   """Raised when there is a problem in test configuration file."""
 
 
+def _get_dict_section(mapping, key):
+  """Returns a dict config section, treating missing or None (empty YAML) as {}."""
+  value = mapping.get(key)
+  if value is None:
+    return {}
+  if not isinstance(value, dict):
+    raise MoblyConfigError(
+        'Value for %s must be a dict, got %s.' % (key, type(value).__name__)
+    )
+  return value
+
+
 def _validate_test_config(test_config):
   """Validates the raw configuration loaded from the config file.
 
-  Making sure the required key 'TestBeds' is present.
+  Making sure the config is a dict and the required key 'TestBeds' is a
+  non-empty list.
   """
+  if not isinstance(test_config, dict):
+    raise MoblyConfigError(
+        'Test config must be a dict, got %s.' % type(test_config).__name__
+    )
   required_key = keys.Config.key_testbed.value
   if required_key not in test_config:
     raise MoblyConfigError(
         'Required key %s missing in test config.' % required_key
+    )
+  if (
+      not isinstance(test_config[required_key], list)
+      or not test_config[required_key]
+  ):
+    raise MoblyConfigError(
+        'Value for %s must be a non-empty list.' % required_key
     )
 
 
@@ -103,6 +127,8 @@ def load_test_config_file(test_config_path, tb_filters=None):
     test_runner.TestRunner.
   """
   configs = _load_config_file(test_config_path)
+  # Validate top-level config structure before accessing fields.
+  _validate_test_config(configs)
   if tb_filters:
     tbs = []
     for tb in configs[keys.Config.key_testbed.value]:
@@ -114,14 +140,15 @@ def load_test_config_file(test_config_path, tb_filters=None):
           ' you have the correct test bed names.' % (len(tb_filters), len(tbs))
       )
     configs[keys.Config.key_testbed.value] = tbs
-  mobly_params = configs.get(keys.Config.key_mobly_params.value, {})
+  mobly_params = _get_dict_section(configs, keys.Config.key_mobly_params.value)
   # Decide log path.
-  log_path = mobly_params.get(keys.Config.key_log_path.value, _DEFAULT_LOG_PATH)
+  log_path = mobly_params.get(keys.Config.key_log_path.value)
+  if not log_path:
+    log_path = _DEFAULT_LOG_PATH
   if ENV_MOBLY_LOGPATH in os.environ:
     log_path = os.environ[ENV_MOBLY_LOGPATH]
   log_path = utils.abs_path(log_path)
-  # Validate configs
-  _validate_test_config(configs)
+  # Validate testbed configs.
   _validate_testbed_configs(configs[keys.Config.key_testbed.value])
   # Transform config dict from user-facing key mapping to internal config object.
   test_configs = []
@@ -133,11 +160,11 @@ def load_test_config_file(test_config_path, tb_filters=None):
     # Deprecated, use testbed_name
     test_run_config.test_bed_name = test_run_config.testbed_name
     test_run_config.log_path = log_path
-    test_run_config.controller_configs = original_bed_config.get(
-        keys.Config.key_testbed_controllers.value, {}
+    test_run_config.controller_configs = _get_dict_section(
+        original_bed_config, keys.Config.key_testbed_controllers.value
     )
-    test_run_config.user_params = original_bed_config.get(
-        keys.Config.key_testbed_test_params.value, {}
+    test_run_config.user_params = _get_dict_section(
+        original_bed_config, keys.Config.key_testbed_test_params.value
     )
     test_configs.append(test_run_config)
   return test_configs
