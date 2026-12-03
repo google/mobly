@@ -56,6 +56,75 @@ class OutputTest(unittest.TestCase):
     config = config_parser._load_config_file(tmp_file_path)
     self.assertEqual(config['TestBeds'][0]['Name'], '\u901a')
 
+  def _write_config(self, content):
+    tmp_file_path = os.path.join(self.tmp_dir, 'config.yml')
+    with io.open(tmp_file_path, 'w', encoding='utf-8') as f:
+      f.write(content)
+    return tmp_file_path
+
+  def test_load_test_config_file_with_empty_sections(self):
+    path = self._write_config(
+        'MoblyParams:\n'
+        'TestBeds:\n'
+        '  - Name: SampleTestBed\n'
+        '    Controllers:\n'
+        '    TestParams:\n'
+    )
+    configs = config_parser.load_test_config_file(path)
+    self.assertEqual(len(configs), 1)
+    self.assertEqual(configs[0].controller_configs, {})
+    self.assertEqual(configs[0].user_params, {})
+    self.assertEqual(
+        configs[0].log_path,
+        os.path.abspath(config_parser._DEFAULT_LOG_PATH),
+    )
+
+  def test_load_test_config_file_with_empty_log_path(self):
+    path = self._write_config(
+        'MoblyParams:\n  LogPath:\nTestBeds:\n  - Name: SampleTestBed\n'
+    )
+    configs = config_parser.load_test_config_file(path)
+    self.assertEqual(
+        configs[0].log_path,
+        os.path.abspath(config_parser._DEFAULT_LOG_PATH),
+    )
+
+  def test_load_test_config_file_empty_file_raises(self):
+    path = self._write_config('')
+    with self.assertRaisesRegex(
+        config_parser.MoblyConfigError, 'Test config must be a dict'
+    ):
+      config_parser.load_test_config_file(path)
+
+  def test_load_test_config_file_empty_testbeds_raises(self):
+    path = self._write_config('TestBeds:\n')
+    with self.assertRaisesRegex(
+        config_parser.MoblyConfigError, 'must be a non-empty list'
+    ):
+      config_parser.load_test_config_file(path, tb_filters=['SampleTestBed'])
+
+  def test_load_test_config_file_non_dict_sections_raise(self):
+    for yaml_body, key in [
+        (
+            'MoblyParams: []\nTestBeds:\n  - Name: SampleTestBed\n',
+            'MoblyParams',
+        ),
+        (
+            'TestBeds:\n  - Name: SampleTestBed\n    Controllers: []\n',
+            'Controllers',
+        ),
+        (
+            'TestBeds:\n  - Name: SampleTestBed\n    TestParams: false\n',
+            'TestParams',
+        ),
+    ]:
+      with self.subTest(key=key):
+        path = self._write_config(yaml_body)
+        with self.assertRaisesRegex(
+            config_parser.MoblyConfigError, f'Value for {key} must be a dict'
+        ):
+          config_parser.load_test_config_file(path)
+
   def test_run_config_type(self):
     config = config_parser.TestRunConfig()
     self.assertNotIn('summary_writer', str(config))
