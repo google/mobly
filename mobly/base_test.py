@@ -1048,6 +1048,34 @@ class BaseTestClass:
         test_names.append(name)
     return test_names + list(self._generated_test_table.keys())
 
+  def _get_test_selectors(self, test_names=None):
+    """Picks the test selectors to use, in the priority order of `run`."""
+    if test_names:
+      return test_names
+    if self.tests:
+      # Specified by run list in class.
+      return list(self.tests)
+    # No test method specified by user, select all in test class.
+    return self.get_existing_test_names()
+
+  def _list_test_names(self, test_names=None):
+    """Lists the names of the tests that `run` would execute, without running.
+
+    Args:
+      test_names: Same as the `test_names` arg of `run`.
+
+    Returns:
+      A list of strings, each is a test method name.
+    """
+    try:
+      # Executes pre-setup procedures, this is required since it might
+      # generate test methods that we want to return as well.
+      self._pre_run()
+      selectors = self._get_test_selectors(test_names)
+      return [name for name, _ in self._get_test_methods(selectors)]
+    finally:
+      self._clean_up()
+
   def _get_test_methods(self, test_names):
     """Resolves test method names to bound test methods.
 
@@ -1171,13 +1199,7 @@ class BaseTestClass:
       return self.results
     logging.info('==========> %s <==========', self.TAG)
     # Devise the actual test methods to run in the test class.
-    if not test_names:
-      if self.tests:
-        # Specified by run list in class.
-        test_names = list(self.tests)
-      else:
-        # No test method specified by user, execute all in test class.
-        test_names = self.get_existing_test_names()
+    test_names = self._get_test_selectors(test_names)
     self.results.requested = test_names
     self.summary_writer.dump(
         self.results.requested_test_names_dict(),

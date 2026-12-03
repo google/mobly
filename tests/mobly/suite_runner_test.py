@@ -444,21 +444,23 @@ class SuiteRunnerTest(unittest.TestCase):
         ]
     )
 
-  def test_print_test_names(self):
-    mock_test_class = mock.MagicMock()
-    mock_cls_instance = mock.MagicMock()
-    mock_test_class.return_value = mock_cls_instance
-    suite_runner._print_test_names([mock_test_class])
-    mock_cls_instance._pre_run.assert_called_once()
-    mock_cls_instance._clean_up.assert_called_once()
+  @mock.patch('builtins.print')
+  def test_print_test_names(self, mock_print):
+    suite_runner._print_test_names([FakeTest1])
+    self.assertEqual(
+        mock_print.call_args_list,
+        [
+            mock.call('==========> FakeTest1 <=========='),
+            mock.call('FakeTest1.test_a'),
+        ],
+    )
 
   def test_print_test_names_with_exception(self):
     mock_test_class = mock.MagicMock()
-    mock_cls_instance = mock.MagicMock()
-    mock_test_class.return_value = mock_cls_instance
+    mock_cls_instance = mock_test_class.return_value
+    mock_cls_instance._list_test_names.side_effect = Exception('Some error.')
     suite_runner._print_test_names([mock_test_class])
-    mock_cls_instance._pre_run.side_effect = Exception('Something went wrong.')
-    mock_cls_instance._clean_up.assert_called_once()
+    mock_cls_instance._list_test_names.assert_called_once_with()
 
   def test_convert_suite_info_record_to_dict(self):
     suite_class_name = 'FakeTestSuite'

@@ -16,7 +16,6 @@ import argparse
 import contextlib
 import logging
 import os
-import re
 import signal
 import sys
 import time
@@ -190,19 +189,9 @@ def _print_test_names(test_class):
   cls = test_class(config_parser.TestRunConfig())
   test_names = []
   try:
-    # Executes pre-setup procedures, this is required since it might
-    # generate test methods that we want to return as well.
-    cls._pre_run()
-    if cls.tests:
-      # Specified by run list in class.
-      test_names = list(cls.tests)
-    else:
-      # No test method specified by user, list all in test class.
-      test_names = cls.get_existing_test_names()
+    test_names = cls._list_test_names()
   except Exception:
-    logging.exception('Failed to retrieve generated tests.')
-  finally:
-    cls._clean_up()
+    logging.exception('Failed to retrieve test names.')
   print('==========> %s <==========' % cls.TAG)
   for name in test_names:
     print(name)
@@ -341,42 +330,12 @@ class TestRunner:
       test_config.test_class_name_suffix = test_run_info.test_class_name_suffix
       test = test_run_info.test_class(test_config)
 
-      tests = self._get_test_names_from_class(test)
-      if test_run_info.tests is not None:
-        # If tests is provided, verify that all tests exist in the class.
-        tests_set = set(tests)
-        for test_name in test_run_info.tests:
-          if test_name.startswith(base_test.TEST_SELECTOR_REGEX_PREFIX):
-            regex = test_name.removeprefix(base_test.TEST_SELECTOR_REGEX_PREFIX)
-            matches = [name for name in tests if re.fullmatch(regex, name)]
-          else:
-            matches = [test_name] if test_name in tests_set else []
-          if not matches:
-            raise Error(f'Unknown test method: {test_name} in class {test.TAG}')
-          test_names.extend(f'{test.TAG}.{name}' for name in matches)
-      else:
-        test_names.extend([f'{test.TAG}.{n}' for n in tests])
+      test_names.extend(
+          f'{test.TAG}.{name}'
+          for name in test._list_test_names(test_run_info.tests)
+      )
 
     return test_names
-
-  def _get_test_names_from_class(self, test):
-    """Returns the names of all the tests in a test class.
-
-    Args:
-      test: module, the test module to print names from.
-    """
-    try:
-      # Executes pre-setup procedures, this is required since it might
-      # generate test methods that we want to return as well.
-      test._pre_run()
-      if test.tests:
-        # Specified by run list in class.
-        return list(test.tests)
-      else:
-        # No test method specified by user, list all in test class.
-        return test.get_existing_test_names()
-    finally:
-      test._clean_up()
 
   def __init__(self, log_dir, testbed_name):
     """Constructor for TestRunner.
