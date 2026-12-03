@@ -1042,19 +1042,15 @@ class AndroidDevice:
     if begin_time is None:
       begin_time = mobly_logger.get_log_file_timestamp()
 
-    # In case device restarted, wait for boot completion before probing
-    # bugreportz or querying device properties.
+    # In case device restarted, wait for boot completion before querying
+    # device properties or taking the bug report.
     self.wait_for_boot_completion()
 
-    new_br = True
+    # bugreportz was introduced in Android 7.0 (API 24).
     try:
-      stdout = self.adb.shell('bugreportz -v').decode('utf-8')
-      # This check is necessary for builds before N, where adb shell's ret
-      # code and stderr are not propagated properly.
-      if 'not found' in stdout:
-        new_br = False
-    except adb.AdbError:
-      new_br = False
+      new_br = int(self.build_info['build_version_sdk']) >= 24
+    except (KeyError, TypeError, ValueError):
+      new_br = True
 
     if destination is None:
       destination = os.path.join(self.log_path, 'BugReports')

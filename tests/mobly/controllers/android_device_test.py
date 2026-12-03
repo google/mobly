@@ -1268,7 +1268,13 @@ class AndroidDeviceTest(unittest.TestCase):
 
   @mock.patch(
       'mobly.controllers.android_device_lib.adb.AdbProxy',
-      return_value=mock_android_device.MockAdbProxy('1', fail_br_before_N=True),
+      return_value=mock_android_device.MockAdbProxy(
+          '1',
+          mock_properties={
+              **mock_android_device.DEFAULT_MOCK_PROPERTIES,
+              'ro.build.version.sdk': '23',
+          },
+      ),
   )
   @mock.patch(
       'mobly.controllers.android_device_lib.fastboot.FastbootProxy',
@@ -1279,7 +1285,7 @@ class AndroidDeviceTest(unittest.TestCase):
       self, create_dir_mock, FastbootProxy, MockAdbProxy
   ):
     """Verifies AndroidDevice.take_bug_report falls back to traditional
-    bugreport on builds that do not have bugreportz.
+    bugreport on builds before Android N (API 24).
     """
     mock_serial = '1'
     ad = android_device.AndroidDevice(serial=mock_serial)
