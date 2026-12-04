@@ -83,7 +83,6 @@ class MockAdbProxy:
       self,
       serial='',
       fail_br=False,
-      fail_br_before_N=False,
       mock_properties=None,
       installed_packages=None,
       instrumented_packages=None,
@@ -91,7 +90,6 @@ class MockAdbProxy:
   ):
     self.serial = serial
     self.fail_br = fail_br
-    self.fail_br_before_N = fail_br_before_N
     self.getprops_call_count = 0
     if mock_properties is None:
       self.mock_properties = DEFAULT_MOCK_PROPERTIES.copy()
@@ -113,10 +111,6 @@ class MockAdbProxy:
       if self.fail_br:
         return b'OMG I died!\n'
       return b'OK:/path/bugreport.zip\n'
-    elif params == 'bugreportz -v':
-      if self.fail_br_before_N:
-        return b'/system/bin/sh: bugreportz: not found'
-      return b'1.1'
     elif 'pm list package' in params:
       packages = self.installed_packages + [
           package for package, _, _ in self.instrumented_packages
