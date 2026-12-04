@@ -161,6 +161,57 @@ class BaseTestTest(unittest.TestCase):
     actual_record = bt_cls.results.passed[0]
     self.assertEqual(actual_record.test_name, 'test_something')
 
+  def test_list_test_names_resolves_selectors_like_run(self):
+    class MockBaseTest(base_test.BaseTestClass):
+
+      def pre_run(self):
+        self.tests = ('re:test_a.*', 'test_generated_1')
+        self.generate_tests(
+            test_logic=lambda _: None,
+            name_func=lambda i: f'test_generated_{i}',
+            arg_sets=[(1,), (2,)],
+        )
+
+      def test_a1(self):
+        pass
+
+      def test_a2(self):
+        pass
+
+      def test_b(self):
+        pass
+
+    def listed_and_executed(test_names):
+      listed = MockBaseTest(self.mock_test_cls_configs)._list_test_names(
+          test_names
+      )
+      bt_cls = MockBaseTest(self.mock_test_cls_configs)
+      bt_cls.run(test_names)
+      return listed, [r.test_name for r in bt_cls.results.executed]
+
+    # The run list in the class, including its regex selector, is resolved.
+    listed, executed = listed_and_executed(None)
+    self.assertEqual(listed, ['test_a1', 'test_a2', 'test_generated_1'])
+    self.assertEqual(listed, executed)
+    # Requested tests override the run list in the class.
+    listed, executed = listed_and_executed(['test_b', 're:test_generated_.*'])
+    self.assertEqual(listed, ['test_b', 'test_generated_1', 'test_generated_2'])
+    self.assertEqual(listed, executed)
+
+  def test_list_test_names_cleans_up_on_error(self):
+    class MockBaseTest(base_test.BaseTestClass):
+
+      def test_something(self):
+        pass
+
+    bt_cls = MockBaseTest(self.mock_test_cls_configs)
+    with mock.patch.object(bt_cls, '_clean_up') as mock_clean_up:
+      with self.assertRaisesRegex(
+          base_test.Error, 'MockBaseTest does not have test method test_nope.'
+      ):
+        bt_cls._list_test_names(['test_nope'])
+    mock_clean_up.assert_called_once_with()
+
   def test_self_tests_list_fail_by_convention(self):
     class MockBaseTest(base_test.BaseTestClass):
 

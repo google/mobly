@@ -464,8 +464,8 @@ class TestRunnerTest(unittest.TestCase):
           config, integration_test.IntegrationTest, tests=['test_nope']
       )
     with self.assertRaisesRegex(
-        test_runner.Error,
-        '^Unknown test method: test_nope in class IntegrationTest$',
+        base_test.Error,
+        '^IntegrationTest does not have test method test_nope.$',
     ):
       tr.get_full_test_names()
 
@@ -488,36 +488,39 @@ class TestRunnerTest(unittest.TestCase):
           config, integration_test.IntegrationTest, tests=['re:test_hello']
       )
     with self.assertRaisesRegex(
-        test_runner.Error,
-        '^Unknown test method: re:test_hello in class IntegrationTest$',
+        base_test.Error,
+        '^test_hello does not match with any valid test case in '
+        'IntegrationTest, abort!$',
     ):
       tr.get_full_test_names()
 
   def test_get_full_test_names_test_list_empty(self):
-    """Verifies that calling get_test_names with empty test list works properly."""
+    """Verifies an empty test list selects all tests, same as when running."""
     config = self.base_mock_test_config.copy()
     tr = test_runner.TestRunner(self.log_dir, self.testbed_name)
     with tr.mobly_logger():
       tr.add_test_class(config, integration_test.IntegrationTest, tests=[])
 
     results = tr.get_full_test_names()
-    self.assertEqual(len(results), 0)
+    self.assertEqual(results, ['IntegrationTest.test_hello_world'])
 
-  def test_print_test_names(self):
-    mock_test_class = mock.MagicMock()
-    mock_cls_instance = mock.MagicMock()
-    mock_test_class.return_value = mock_cls_instance
-    test_runner._print_test_names(mock_test_class)
-    mock_cls_instance._pre_run.assert_called_once()
-    mock_cls_instance._clean_up.assert_called_once()
+  @mock.patch('builtins.print')
+  def test_print_test_names(self, mock_print):
+    test_runner._print_test_names(integration_test.IntegrationTest)
+    self.assertEqual(
+        mock_print.call_args_list,
+        [
+            mock.call('==========> IntegrationTest <=========='),
+            mock.call('test_hello_world'),
+        ],
+    )
 
   def test_print_test_names_with_exception(self):
     mock_test_class = mock.MagicMock()
-    mock_cls_instance = mock.MagicMock()
-    mock_test_class.return_value = mock_cls_instance
+    mock_cls_instance = mock_test_class.return_value
+    mock_cls_instance._list_test_names.side_effect = Exception('Some error.')
     test_runner._print_test_names(mock_test_class)
-    mock_cls_instance._pre_run.side_effect = Exception('Something went wrong.')
-    mock_cls_instance._clean_up.assert_called_once()
+    mock_cls_instance._list_test_names.assert_called_once_with()
 
   @mock.patch('sys.exit')
   @mock.patch.object(test_runner, '_find_test_class')
