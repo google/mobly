@@ -346,26 +346,6 @@ def sanitize_filename(filename):
   return os.path.join(dirname, basename)
 
 
-def normalize_log_line_timestamp(log_line_timestamp):
-  """Replace special characters in log line timestamp with normal characters.
-
-  .. deprecated:: 1.10
-
-    This method is obsolete with the more general `sanitize_filename` method
-    and is only kept for backwards compatibility. In a future update, this
-    method may be removed.
-
-  Args:
-    log_line_timestamp: A string in the log line timestamp format. Obtained
-      with get_log_line_timestamp.
-
-  Returns:
-    A string representing the same time as input timestamp, but without
-    special characters.
-  """
-  return sanitize_filename(log_line_timestamp)
-
-
 class PrefixLoggerAdapter(logging.LoggerAdapter):
   """A wrapper that adds a prefix to each log line.
 
