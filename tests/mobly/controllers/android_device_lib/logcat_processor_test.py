@@ -199,7 +199,8 @@ class IterLinesTest(_FileTestBase):
 
   def test_offsets_are_byte_offsets_with_multibyte_chars(self):
     self._write_sample()
-    data = open(self.log_file, 'rb').read()
+    with open(self.log_file, 'rb') as f:
+      data = f.read()
     results = list(self.processor._iter_lines())
     # Only parseable lines are yielded.
     self.assertEqual(len(results), 6)
@@ -229,7 +230,8 @@ class IterLinesTest(_FileTestBase):
 
   def test_crlf_line_endings(self):
     self._write_sample(newline='\r\n')
-    data = open(self.log_file, 'rb').read()
+    with open(self.log_file, 'rb') as f:
+      data = f.read()
     results = list(self.processor._iter_lines())
     self.assertEqual(len(results), 6)
     for next_offset, line in results:
