@@ -530,14 +530,44 @@ class RecordsTest(unittest.TestCase):
       record.test_begin()
       record.test_pass()
       if previous_record is not None:
-        record.retry_parent = previous_record
         record.parent = (previous_record, records.TestParentType.REPEAT)
       previous_record = record
     copied_record = copy.deepcopy(previous_record)
     self.assertIsNot(copied_record, previous_record)
     self.assertDictEqual(copied_record.to_dict(), previous_record.to_dict())
     self.assertEqual(copied_record.parent, previous_record.parent)
-    self.assertIs(copied_record.retry_parent, previous_record.retry_parent)
+    self.assertIs(copied_record.parent[0], previous_record.parent[0])
+
+  def test_result_record_to_dict_retry_parent_key(self):
+    """Verifies `Retry Parent` is only populated for a RETRY parent."""
+    parent_record = records.TestResultRecord(self.tn)
+    parent_record.test_begin()
+    parent_record.test_fail()
+    retry_record = records.TestResultRecord(f'{self.tn}_retry_1')
+    retry_record.parent = (parent_record, records.TestParentType.RETRY)
+    retry_record.test_begin()
+    retry_record.test_pass()
+    repeat_record = records.TestResultRecord(f'{self.tn}_1')
+    repeat_record.parent = (parent_record, records.TestParentType.REPEAT)
+    repeat_record.test_begin()
+    repeat_record.test_pass()
+
+    retry_dict = retry_record.to_dict()
+    repeat_dict = repeat_record.to_dict()
+
+    self.assertEqual(
+        retry_dict[records.TestResultEnums.RECORD_RETRY_PARENT],
+        parent_record.signature,
+    )
+    self.assertEqual(
+        retry_dict[records.TestResultEnums.RECORD_PARENT],
+        {'parent': parent_record.signature, 'type': 'retry'},
+    )
+    self.assertIsNone(repeat_dict[records.TestResultEnums.RECORD_RETRY_PARENT])
+    self.assertEqual(
+        repeat_dict[records.TestResultEnums.RECORD_PARENT],
+        {'parent': parent_record.signature, 'type': 'repeat'},
+    )
 
   def test_add_controller_info_record(self):
     tr = records.TestResult()
