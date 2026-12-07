@@ -1731,9 +1731,8 @@ class AndroidDeviceTest(unittest.TestCase):
   @mock.patch(
       'mobly.controllers.android_device_lib.snippet_client_v2.SnippetClientV2'
   )
-  @mock.patch('mobly.utils.get_available_host_port')
   def test_AndroidDevice_load_snippet(
-      self, MockGetPort, MockSnippetClient, MockFastboot, MockAdbProxy
+      self, MockSnippetClient, MockFastboot, MockAdbProxy
   ):
     ad = android_device.AndroidDevice(serial='1')
     ad.load_snippet('snippet', MOCK_SNIPPET_PACKAGE_NAME)
@@ -1750,9 +1749,8 @@ class AndroidDeviceTest(unittest.TestCase):
   @mock.patch(
       'mobly.controllers.android_device_lib.snippet_client_v2.SnippetClientV2'
   )
-  @mock.patch('mobly.utils.get_available_host_port')
   def test_AndroidDevice_getattr(
-      self, MockGetPort, MockSnippetClient, MockFastboot, MockAdbProxy
+      self, MockSnippetClient, MockFastboot, MockAdbProxy
   ):
     ad = android_device.AndroidDevice(serial='1')
     ad.load_snippet('snippet', MOCK_SNIPPET_PACKAGE_NAME)
@@ -1772,9 +1770,8 @@ class AndroidDeviceTest(unittest.TestCase):
       'mobly.controllers.android_device_lib.snippet_client_v2.SnippetClientV2',
       return_value=MockSnippetClient,
   )
-  @mock.patch('mobly.utils.get_available_host_port')
   def test_AndroidDevice_load_snippet_dup_identifier(
-      self, MockGetPort, MockSnippetClient, MockFastboot, MockAdbProxy
+      self, MockSnippetClient, MockFastboot, MockAdbProxy
   ):
     ad = android_device.AndroidDevice(serial='1')
     user_id = 1
@@ -1806,9 +1803,8 @@ class AndroidDeviceTest(unittest.TestCase):
       'mobly.controllers.android_device_lib.snippet_client_v2.SnippetClientV2',
       return_value=MockSnippetClient,
   )
-  @mock.patch('mobly.utils.get_available_host_port')
   def test_AndroidDevice_load_snippet_dup_snippet_name(
-      self, MockGetPort, MockSnippetClient, MockFastboot, MockAdbProxy
+      self, MockSnippetClient, MockFastboot, MockAdbProxy
   ):
     ad = android_device.AndroidDevice(serial='1')
     ad.load_snippet('snippet', MOCK_SNIPPET_PACKAGE_NAME)
@@ -1829,9 +1825,8 @@ class AndroidDeviceTest(unittest.TestCase):
   @mock.patch(
       'mobly.controllers.android_device_lib.snippet_client_v2.SnippetClientV2'
   )
-  @mock.patch('mobly.utils.get_available_host_port')
   def test_AndroidDevice_load_snippet_dup_attribute_name(
-      self, MockGetPort, MockSnippetClient, MockFastboot, MockAdbProxy
+      self, MockSnippetClient, MockFastboot, MockAdbProxy
   ):
     ad = android_device.AndroidDevice(serial='1')
     expected_msg = (
@@ -1851,9 +1846,8 @@ class AndroidDeviceTest(unittest.TestCase):
   @mock.patch(
       'mobly.controllers.android_device_lib.snippet_client_v2.SnippetClientV2'
   )
-  @mock.patch('mobly.utils.get_available_host_port')
   def test_AndroidDevice_load_snippet_start_app_fails(
-      self, MockGetPort, MockSnippetClient, MockFastboot, MockAdbProxy
+      self, MockSnippetClient, MockFastboot, MockAdbProxy
   ):
     """Verifies that the correct exception is raised if start app failed.
 
@@ -1881,9 +1875,8 @@ class AndroidDeviceTest(unittest.TestCase):
   @mock.patch(
       'mobly.controllers.android_device_lib.snippet_client_v2.SnippetClientV2'
   )
-  @mock.patch('mobly.utils.get_available_host_port')
   def test_AndroidDevice_load_snippet_with_snippet_config(
-      self, MockGetPort, MockSnippetClient, MockFastboot, MockAdbProxy
+      self, MockSnippetClient, MockFastboot, MockAdbProxy
   ):
     ad = android_device.AndroidDevice(serial='1')
     snippet_config = snippet_client_v2.Config()
@@ -1904,9 +1897,8 @@ class AndroidDeviceTest(unittest.TestCase):
   @mock.patch(
       'mobly.controllers.android_device_lib.snippet_client_v2.SnippetClientV2'
   )
-  @mock.patch('mobly.utils.get_available_host_port')
   def test_AndroidDevice_unload_snippet(
-      self, MockGetPort, MockSnippetClient, MockFastboot, MockAdbProxy
+      self, MockSnippetClient, MockFastboot, MockAdbProxy
   ):
     ad = android_device.AndroidDevice(serial='1')
     ad.load_snippet('snippet', MOCK_SNIPPET_PACKAGE_NAME)
@@ -1932,7 +1924,6 @@ class AndroidDeviceTest(unittest.TestCase):
   @mock.patch(
       'mobly.controllers.android_device_lib.snippet_client_v2.SnippetClientV2'
   )
-  @mock.patch('mobly.utils.get_available_host_port')
   @mock.patch.object(logcat.Logcat, '_open_logcat_file')
   @mock.patch('mobly.utils.start_standing_subprocess', return_value='process')
   @mock.patch('mobly.utils.stop_standing_subprocess')
@@ -1941,7 +1932,6 @@ class AndroidDeviceTest(unittest.TestCase):
       stop_proc_mock,
       start_proc_mock,
       open_logcat_mock,
-      MockGetPort,
       MockSnippetClient,
       MockFastboot,
       MockAdbProxy,

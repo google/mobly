@@ -29,13 +29,9 @@ import time
 import traceback
 from typing import Literal, overload
 
-import portpicker
-
 # File name length is limited to 255 chars on some OS, so we need to make sure
 # the file names we output fits within the limit.
 MAX_FILENAME_LEN = 255
-# Number of times to retry to get available port
-MAX_PORT_ALLOCATION_RETRY = 50
 
 ascii_letters_and_digits = string.ascii_letters + string.digits
 valid_filename_chars = f'-_.{ascii_letters_and_digits}'
@@ -589,43 +585,6 @@ def wait_for_standing_subprocess(proc, timeout=None):
     timeout: An integer number of seconds to wait before timing out.
   """
   proc.wait(timeout)
-
-
-def get_available_host_port():
-  """Gets a host port number available for adb forward.
-
-  .. deprecated:: 1.12
-     This method is unreliable. Pass ``tcp:0`` to adb forward instead.
-
-  Returns:
-    An integer representing a port number on the host available for adb
-    forward.
-
-  Raises:
-    Error: when no port is found after MAX_PORT_ALLOCATION_RETRY times.
-  """
-  logging.warning(
-      'The method mobly.utils.get_available_host_port is deprecated because it '
-      'is unreliable. Pass "tcp:0" to adb forward instead.'
-  )
-
-  # Only import adb module if needed.
-  from mobly.controllers.android_device_lib import adb
-
-  port = portpicker.pick_unused_port()
-  if not adb.is_adb_available():
-    return port
-  for _ in range(MAX_PORT_ALLOCATION_RETRY):
-    # Make sure adb is not using this port so we don't accidentally
-    # interrupt ongoing runs by trying to bind to the port.
-    if port not in adb.list_occupied_adb_ports():
-      return port
-    port = portpicker.pick_unused_port()
-  raise Error(
-      'Failed to find available port after {} retries'.format(
-          MAX_PORT_ALLOCATION_RETRY
-      )
-  )
 
 
 def grep(regex, output):
