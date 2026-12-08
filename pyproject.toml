@@ -8,7 +8,7 @@ version = "1.13.1"
 description = "Automation framework for special end-to-end test cases"
 readme = "README.md"
 requires-python = ">=3.14"
-dependencies = [ "portpicker", "pywin32; platform_system == \"Windows\"", "pyyaml",]
+dependencies = [ "pywin32; platform_system == \"Windows\"", "pyyaml",]
 
 [[project.maintainers]]
 name = "Ang Li"

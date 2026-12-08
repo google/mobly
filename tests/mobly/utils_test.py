@@ -20,7 +20,6 @@ import os
 import platform
 import shutil
 import signal
-import socket
 import subprocess
 import tempfile
 import threading
@@ -36,9 +35,6 @@ from tests.lib import integration_test
 from tests.lib import mock_controller
 from tests.lib import mock_instrumentation_test
 from tests.lib import multiple_subclasses_module
-
-MOCK_AVAILABLE_PORT = 5
-ADB_MODULE_PACKAGE_NAME = 'mobly.controllers.android_device_lib.adb'
 
 
 def _is_process_running(pid):
@@ -785,54 +781,6 @@ class UtilsTest(unittest.TestCase):
     self.assertTrue(os.path.exists(self.tmp_dir))
     utils.create_dir(self.tmp_dir)
     self.assertTrue(os.path.exists(self.tmp_dir))
-
-  @mock.patch(f'{ADB_MODULE_PACKAGE_NAME}.is_adb_available', return_value=True)
-  @mock.patch(f'{ADB_MODULE_PACKAGE_NAME}.list_occupied_adb_ports')
-  @mock.patch('portpicker.pick_unused_port', return_value=MOCK_AVAILABLE_PORT)
-  def test_get_available_port_positive(self, *_):
-    self.assertEqual(utils.get_available_host_port(), MOCK_AVAILABLE_PORT)
-
-  @mock.patch(f'{ADB_MODULE_PACKAGE_NAME}.is_adb_available', return_value=False)
-  @mock.patch('portpicker.pick_unused_port', return_value=MOCK_AVAILABLE_PORT)
-  @mock.patch(f'{ADB_MODULE_PACKAGE_NAME}.list_occupied_adb_ports')
-  def test_get_available_port_positive_no_adb(
-      self, mock_list_occupied_adb_ports, *_
-  ):
-    self.assertEqual(utils.get_available_host_port(), MOCK_AVAILABLE_PORT)
-    mock_list_occupied_adb_ports.assert_not_called()
-
-  @mock.patch(f'{ADB_MODULE_PACKAGE_NAME}.is_adb_available', return_value=True)
-  @mock.patch(
-      f'{ADB_MODULE_PACKAGE_NAME}.list_occupied_adb_ports',
-      return_value=[MOCK_AVAILABLE_PORT],
-  )
-  @mock.patch('portpicker.pick_unused_port', return_value=MOCK_AVAILABLE_PORT)
-  def test_get_available_port_negative(self, *_):
-    with self.assertRaisesRegex(utils.Error, 'Failed to find.* retries'):
-      utils.get_available_host_port()
-
-  @mock.patch(f'{ADB_MODULE_PACKAGE_NAME}.list_occupied_adb_ports')
-  def test_get_available_port_returns_free_port(self, _):
-    """Verifies logic to pick a free port on the host.
-
-    Test checks we can bind to either an ipv4 or ipv6 socket on the port
-    returned by get_available_host_port.
-    """
-    port = utils.get_available_host_port()
-    got_socket = False
-    for family in (socket.AF_INET, socket.AF_INET6):
-      try:
-        s = socket.socket(family, socket.SOCK_STREAM)
-        got_socket = True
-        break
-      except socket.error:
-        continue
-    self.assertTrue(got_socket)
-    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    try:
-      s.bind(('localhost', port))
-    finally:
-      s.close()
 
   def test_load_file_to_base64_str_reads_bytes_file_as_base64_string(self):
     tmp_file_path = os.path.join(self.tmp_dir, 'b64.bin')
