@@ -3339,11 +3339,9 @@ class BaseTestTest(unittest.TestCase):
     error_record_1, error_record_2 = bt_cls.results.error
     self.assertEqual(error_record_1.test_name, 'test_something')
     self.assertEqual(error_record_2.test_name, 'test_something_retry_1')
-    self.assertIs(error_record_1, error_record_2.retry_parent)
     self.assertEqual(
         (error_record_1, records.TestParentType.RETRY), error_record_2.parent
     )
-    self.assertIs(error_record_2, pass_record.retry_parent)
     self.assertEqual(
         (error_record_2, records.TestParentType.RETRY), pass_record.parent
     )
@@ -3380,11 +3378,9 @@ class BaseTestTest(unittest.TestCase):
     error_record_1, error_record_2 = bt_cls.results.error
     self.assertEqual(error_record_1.test_name, 'test_generated_1')
     self.assertEqual(error_record_2.test_name, 'test_generated_1_retry_1')
-    self.assertIs(error_record_1, error_record_2.retry_parent)
     self.assertEqual(
         (error_record_1, records.TestParentType.RETRY), error_record_2.parent
     )
-    self.assertIs(error_record_2, pass_record.retry_parent)
     self.assertEqual(
         (error_record_2, records.TestParentType.RETRY), pass_record.parent
     )
@@ -3415,11 +3411,9 @@ class BaseTestTest(unittest.TestCase):
     self.assertEqual(error_record_1.test_name, 'test_something')
     self.assertEqual(error_record_2.test_name, 'test_something_retry_1')
     self.assertEqual(error_record_3.test_name, 'test_something_retry_2')
-    self.assertIs(error_record_1, error_record_2.retry_parent)
     self.assertEqual(
         (error_record_1, records.TestParentType.RETRY), error_record_2.parent
     )
-    self.assertIs(error_record_2, error_record_3.retry_parent)
     self.assertEqual(
         (error_record_2, records.TestParentType.RETRY), error_record_3.parent
     )
