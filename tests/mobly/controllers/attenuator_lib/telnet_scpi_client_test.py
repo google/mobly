@@ -13,6 +13,7 @@
 # limitations under the License.
 """Unit tests for mobly.controllers.attenuator_lib.telnet_scpi_client."""
 
+import select
 import socket
 import threading
 import unittest
@@ -60,7 +61,14 @@ def _answer(response, greeting=b''):
 
   def behavior(conn):
     conn.sendall(greeting)
-    received = conn.recv(1024)
+    received = b''
+    # The client may answer telnet negotiation in the greeting before it sends
+    # the command, so wait for the end of the command.
+    while b'\n' not in received:
+      data = conn.recv(1024)
+      if not data:
+        return received
+      received += data
     conn.sendall(response)
     # Collect anything else the client sends until it disconnects.
     while data := conn.recv(1024):
@@ -147,9 +155,12 @@ class TelnetScpiClientTest(unittest.TestCase):
 
     client.close()
     instrument.stop()
-    # IAC WONT ECHO and IAC DONT SUPPRESS-GO-AHEAD follow the command.
+    # IAC WONT ECHO and IAC DONT SUPPRESS-GO-AHEAD are sent before or after
+    # the command, depending on when the greeting arrives.
+    (received,) = instrument.received
+    self.assertIn(b'\xff\xfc\x01\xff\xfe\x03', received)
     self.assertEqual(
-        instrument.received, [b':ATT?\r\n\xff\xfc\x01\xff\xfe\x03']
+        received.replace(b'\xff\xfc\x01\xff\xfe\x03', b''), b':ATT?\r\n'
     )
 
   def test_cmd_drops_nul_bytes(self):
@@ -193,6 +204,48 @@ class TelnetScpiClientTest(unittest.TestCase):
         attenuator.Error, 'Telnet command failed to return valid data'
     ):
       client.cmd(':ATT?')
+
+  @mock.patch.object(telnet_scpi_client, '_RESPONSE_TIMEOUT_SEC', 0.05)
+  def test_cmd_error_includes_data_received_before_timeout(self):
+    # The response never ends with the separator, so it is not valid.
+    _, client = self._start(_answer(b'10.'), _answer(b'10.'))
+
+    with self.assertRaisesRegex(
+        attenuator.Error, r"failed to return valid data, received: b'10\.'"
+    ):
+      client.cmd(':ATT?')
+
+  @mock.patch.object(telnet_scpi_client, '_RESPONSE_TIMEOUT_SEC', 0.05)
+  def test_cmd_discards_late_response_to_previous_command(self):
+    first_command_failed = threading.Event()
+
+    def answer_first_command_late(conn):
+      received = conn.recv(1024)
+      first_command_failed.wait()
+      conn.sendall(b'late\r\n')
+      received += conn.recv(1024)
+      conn.sendall(b'20.0\r\n')
+      while data := conn.recv(1024):
+        received += data
+      return received
+
+    instrument, client = self._start(_stay_silent, answer_first_command_late)
+    with self.assertRaises(attenuator.Error):
+      client.cmd(':ATT?')
+    first_command_failed.set()
+    # Wait for the late response to arrive before sending the next command.
+    self.assertTrue(select.select([client._sock], [], [], 5)[0])
+
+    with self.assertLogs(level='WARNING') as logs:
+      response = client.cmd(':ATT2?')
+
+    self.assertEqual(response, '20.0')
+    self.assertIn("b'late\\r\\n'", logs.output[0])
+    client.close()
+    instrument.stop()
+    self.assertEqual(
+        instrument.received, [b':ATT?\r\n', b':ATT?\r\n:ATT2?\r\n']
+    )
 
   def test_cmd_raises_when_reconnect_fails(self):
     instrument, client = self._start(_hang_up)

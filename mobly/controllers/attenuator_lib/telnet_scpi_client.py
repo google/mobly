@@ -124,6 +124,8 @@ class TelnetScpiClient:
       if self._read_until(prompt, _PROMPT_TIMEOUT_SEC) is None:
         # Whatever arrived instead of the prompt is not part of the response.
         self._text = b""
+    else:
+      self._discard_pending(cmd_str)
     self._sock.sendall(_ascii_string(cmd_str + self.tx_cmd_separator))
     if wait_ret is False:
       return None
@@ -131,7 +133,11 @@ class TelnetScpiClient:
     response = re.compile(_ascii_string(r"\S+" + self.rx_cmd_separator))
     ret_text = self._read_until(response, _RESPONSE_TIMEOUT_SEC)
     if ret_text is None:
-      raise attenuator.Error("Telnet command failed to return valid data")
+      received = self._text
+      self._text = b""
+      raise attenuator.Error(
+          f"Telnet command failed to return valid data, received: {received!r}"
+      )
 
     ret_text = ret_text.decode()
     ret_text = ret_text.strip(
@@ -139,6 +145,35 @@ class TelnetScpiClient:
     )
 
     return ret_text
+
+  def _discard_pending(self, cmd_str):
+    """Drops data that arrived before a command is sent.
+
+    Without a prompt to wait for, data that is already here is the late
+    response to an earlier command, and would otherwise be returned as the
+    response to this one.
+
+    Args:
+      cmd_str: The command about to be sent, for the log message.
+
+    Raises:
+      ConnectionError: The instrument closed the connection.
+    """
+    while select.select([self._sock], [], [], 0)[0]:
+      data = self._sock.recv(4096)
+      if not data:
+        raise ConnectionError("Connection closed by the instrument.")
+      self._raw += data
+      self._process_raw()
+    if self._text:
+      logging.warning(
+          "Discarding data received from %s:%s before command %r: %r",
+          self.host,
+          self.port,
+          cmd_str,
+          self._text,
+      )
+      self._text = b""
 
   def _read_until(self, pattern, timeout):
     """Consumes received text through the first match of a pattern.
