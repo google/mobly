@@ -61,7 +61,14 @@ def _answer(response, greeting=b''):
 
   def behavior(conn):
     conn.sendall(greeting)
-    received = conn.recv(1024)
+    received = b''
+    # The client may answer telnet negotiation in the greeting before it sends
+    # the command, so wait for the end of the command.
+    while b'\n' not in received:
+      data = conn.recv(1024)
+      if not data:
+        return received
+      received += data
     conn.sendall(response)
     # Collect anything else the client sends until it disconnects.
     while data := conn.recv(1024):
@@ -148,9 +155,12 @@ class TelnetScpiClientTest(unittest.TestCase):
 
     client.close()
     instrument.stop()
-    # IAC WONT ECHO and IAC DONT SUPPRESS-GO-AHEAD follow the command.
+    # IAC WONT ECHO and IAC DONT SUPPRESS-GO-AHEAD are sent before or after
+    # the command, depending on when the greeting arrives.
+    (received,) = instrument.received
+    self.assertIn(b'\xff\xfc\x01\xff\xfe\x03', received)
     self.assertEqual(
-        instrument.received, [b':ATT?\r\n\xff\xfc\x01\xff\xfe\x03']
+        received.replace(b'\xff\xfc\x01\xff\xfe\x03', b''), b':ATT?\r\n'
     )
 
   def test_cmd_drops_nul_bytes(self):
