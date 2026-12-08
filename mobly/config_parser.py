@@ -157,8 +157,6 @@ def load_test_config_file(test_config_path, tb_filters=None):
     test_run_config.testbed_name = original_bed_config[
         keys.Config.key_testbed_name.value
     ]
-    # Deprecated, use testbed_name
-    test_run_config.test_bed_name = test_run_config.testbed_name
     test_run_config.log_path = log_path
     test_run_config.controller_configs = _get_dict_section(
         original_bed_config, keys.Config.key_testbed_controllers.value
@@ -193,8 +191,6 @@ class TestRunConfig:
   Attributes:
     log_path: string, specifies the root directory for all logs written by
       a test run.
-    test_bed_name: [Deprecated, use 'testbed_name' instead]
-      string, the name of the test bed used by a test run.
     testbed_name: string, the name of the test bed used by a test run.
     controller_configs: dict, configs used for instantiating controller
       objects.
@@ -208,8 +204,6 @@ class TestRunConfig:
 
   def __init__(self):
     self.log_path = _DEFAULT_LOG_PATH
-    # Deprecated, use 'testbed_name'
-    self.test_bed_name = None
     self.testbed_name = None
     self.controller_configs = {}
     self.user_params = {}

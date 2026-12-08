@@ -172,8 +172,6 @@ class BaseTestClass:
       executions. This includes the test summary and Mobly log files.
     log_path: string, storage path for files specific to a single test
       class execution.
-    test_bed_name: [Deprecated, use 'testbed_name' instead]
-      string, the name of the test bed used by a test run.
     testbed_name: string, the name of the test bed used by a test run.
     user_params: dict, custom parameters from user, to be consumed by
       the test logic.
@@ -208,8 +206,6 @@ class BaseTestClass:
     self.root_output_path = configs.log_path
     self.log_path = os.path.join(self.root_output_path, class_identifier)
     utils.create_dir(self.log_path)
-    # Deprecated, use 'testbed_name'
-    self.test_bed_name = configs.test_bed_name
     self.testbed_name = configs.testbed_name
     self.user_params = configs.user_params
     self.results = records.TestResult()
