@@ -1532,6 +1532,171 @@ class AndroidDeviceTest(unittest.TestCase):
   )
   @mock.patch('mobly.utils.create_dir')
   @mock.patch('mobly.logger.get_log_file_timestamp')
+  def test_AndroidDevice_take_screenshot_default_device_dir(
+      self,
+      get_log_file_timestamp_mock,
+      create_dir_mock,
+      FastbootProxy,
+      MockAdbProxy,
+  ):
+    test_adb_proxy = MockAdbProxy.return_value
+    test_adb_proxy.shell = mock.MagicMock(return_value=b'')
+    test_adb_proxy.pull = mock.MagicMock(return_value=b'')
+    get_log_file_timestamp_mock.return_value = '07-22-2019_17-53-34-450'
+    mock_serial = '1'
+    ad = android_device.AndroidDevice(serial=mock_serial)
+    device_path = (
+        '/storage/emulated/0/screenshot,1,fakemodel,07-22-2019_17-53-34-450.png'
+    )
+
+    ad.take_screenshot(self.tmp_dir)
+
+    test_adb_proxy.shell.assert_has_calls(
+        [
+            mock.call(
+                ['screencap', '-p', '', device_path],
+                timeout=android_device.TAKE_SCREENSHOT_TIMEOUT_SECOND,
+            ),
+            mock.call(['rm', device_path]),
+        ]
+    )
+    test_adb_proxy.pull.assert_called_once_with([device_path, self.tmp_dir])
+
+  @mock.patch(
+      'mobly.controllers.android_device_lib.adb.AdbProxy',
+      return_value=mock_android_device.MockAdbProxy('1'),
+  )
+  @mock.patch(
+      'mobly.controllers.android_device_lib.fastboot.FastbootProxy',
+      return_value=mock_android_device.MockFastbootProxy('1'),
+  )
+  @mock.patch('mobly.utils.create_dir')
+  @mock.patch('mobly.logger.get_log_file_timestamp')
+  def test_AndroidDevice_take_screenshot_with_device_dir(
+      self,
+      get_log_file_timestamp_mock,
+      create_dir_mock,
+      FastbootProxy,
+      MockAdbProxy,
+  ):
+    test_adb_proxy = MockAdbProxy.return_value
+    test_adb_proxy.shell = mock.MagicMock(return_value=b'')
+    test_adb_proxy.pull = mock.MagicMock(return_value=b'')
+    get_log_file_timestamp_mock.return_value = '07-22-2019_17-53-34-450'
+    mock_serial = '1'
+    ad = android_device.AndroidDevice(serial=mock_serial)
+    device_path = (
+        '/data/local/tmp/screenshot,1,fakemodel,07-22-2019_17-53-34-450.png'
+    )
+
+    full_pic_path = ad.take_screenshot(
+        self.tmp_dir, device_dir='/data/local/tmp'
+    )
+
+    self.assertEqual(
+        full_pic_path,
+        os.path.join(
+            self.tmp_dir, 'screenshot,1,fakemodel,07-22-2019_17-53-34-450.png'
+        ),
+    )
+    self.assertEqual(
+        test_adb_proxy.shell.mock_calls,
+        [
+            mock.call(
+                ['screencap', '-p', '', device_path],
+                timeout=android_device.TAKE_SCREENSHOT_TIMEOUT_SECOND,
+            ),
+            mock.call(['rm', device_path]),
+        ],
+    )
+    test_adb_proxy.pull.assert_called_once_with([device_path, self.tmp_dir])
+
+  @mock.patch(
+      'mobly.controllers.android_device_lib.adb.AdbProxy',
+      return_value=mock_android_device.MockAdbProxy('1'),
+  )
+  @mock.patch(
+      'mobly.controllers.android_device_lib.fastboot.FastbootProxy',
+      return_value=mock_android_device.MockFastbootProxy('1'),
+  )
+  @mock.patch('mobly.utils.create_dir')
+  @mock.patch('mobly.logger.get_log_file_timestamp')
+  def test_AndroidDevice_take_screenshot_all_displays_with_device_dir(
+      self,
+      get_log_file_timestamp_mock,
+      create_dir_mock,
+      FastbootProxy,
+      MockAdbProxy,
+  ):
+    test_adb_proxy = MockAdbProxy.return_value
+    shell_calls = []
+
+    def custom_shell_for_screenshot(params, timeout=None):
+      shell_calls.append(params)
+      if params == 'ls /data/local/tmp/*.png':
+        return (
+            b'/data/local/tmp/screenshot,1,fakemodel,07-22-2019_17-53-34-450_0.png\n'
+            + b'/data/local/tmp/screenshot,1,fakemodel,07-22-2019_17-53-34-450_1.png\n'
+            + b'/data/local/tmp/unrelated.png\n'
+        )
+      return b''
+
+    test_adb_proxy.shell = custom_shell_for_screenshot
+    test_adb_proxy.pull = mock.MagicMock(return_value=b'')
+    get_log_file_timestamp_mock.return_value = '07-22-2019_17-53-34-450'
+    mock_serial = '1'
+    ad = android_device.AndroidDevice(serial=mock_serial)
+    device_paths = [
+        '/data/local/tmp/screenshot,1,fakemodel,07-22-2019_17-53-34-450_0.png',
+        '/data/local/tmp/screenshot,1,fakemodel,07-22-2019_17-53-34-450_1.png',
+    ]
+
+    full_pic_paths = ad.take_screenshot(
+        self.tmp_dir, all_displays=True, device_dir='/data/local/tmp'
+    )
+
+    self.assertEqual(
+        full_pic_paths,
+        [
+            os.path.join(
+                self.tmp_dir,
+                'screenshot,1,fakemodel,07-22-2019_17-53-34-450_0.png',
+            ),
+            os.path.join(
+                self.tmp_dir,
+                'screenshot,1,fakemodel,07-22-2019_17-53-34-450_1.png',
+            ),
+        ],
+    )
+    self.assertEqual(
+        shell_calls,
+        [
+            [
+                'screencap',
+                '-p',
+                '-a',
+                '/data/local/tmp/screenshot,1,fakemodel,07-22-2019_17-53-34-450.png',
+            ],
+            'ls /data/local/tmp/*.png',
+            ['rm', device_paths[0]],
+            ['rm', device_paths[1]],
+        ],
+    )
+    self.assertEqual(
+        test_adb_proxy.pull.mock_calls,
+        [mock.call([path, self.tmp_dir]) for path in device_paths],
+    )
+
+  @mock.patch(
+      'mobly.controllers.android_device_lib.adb.AdbProxy',
+      return_value=mock_android_device.MockAdbProxy('1'),
+  )
+  @mock.patch(
+      'mobly.controllers.android_device_lib.fastboot.FastbootProxy',
+      return_value=mock_android_device.MockFastbootProxy('1'),
+  )
+  @mock.patch('mobly.utils.create_dir')
+  @mock.patch('mobly.logger.get_log_file_timestamp')
   def test_AndroidDevice_take_screenshot_with_prefix(
       self,
       get_log_file_timestamp_mock,

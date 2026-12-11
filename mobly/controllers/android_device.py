@@ -17,6 +17,7 @@ import enum
 import functools
 import logging
 import os
+import posixpath
 import re
 import shutil
 import time
@@ -1076,7 +1077,11 @@ class AndroidDevice:
     return full_out_path
 
   def take_screenshot(
-      self, destination, prefix='screenshot', all_displays=False
+      self,
+      destination,
+      prefix='screenshot',
+      all_displays=False,
+      device_dir='/storage/emulated/0/',
   ):
     """Takes a screenshot of the device.
 
@@ -1085,6 +1090,11 @@ class AndroidDevice:
       prefix: string, prefix file name of the screenshot.
       all_displays: bool, if true will take a screenshot on all connnected
         displays, if false will take a screenshot on the default display.
+      device_dir: string, the directory on the device in which the screenshot
+        is kept until it is pulled to the host. The default is in shared
+        storage, where the media provider indexes the file while it exists.
+        Tests that observe media on the device can pass a directory outside
+        shared storage, such as `/data/local/tmp`.
 
     Returns:
       string, full path to the screenshot file on the host, or
@@ -1093,7 +1103,7 @@ class AndroidDevice:
     """
     filename = self.generate_filename(prefix, extension_name='png')
     filename_no_extension, _ = os.path.splitext(filename)
-    device_path = os.path.join('/storage/emulated/0/', filename)
+    device_path = posixpath.join(device_dir, filename)
     self.adb.shell(
         ['screencap', '-p', '-a' if all_displays else '', device_path],
         timeout=TAKE_SCREENSHOT_TIMEOUT_SECOND,
@@ -1106,7 +1116,7 @@ class AndroidDevice:
       # then filename will get a suffix of display number eg filenmame.png ->
       # filename_0.png, filename_1.png
       png_files = (
-          self.adb.shell('ls /storage/emulated/0/*.png')
+          self.adb.shell('ls %s' % posixpath.join(device_dir, '*.png'))
           .decode('utf-8')
           .split('\n')
       )
