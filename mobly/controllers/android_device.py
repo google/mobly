@@ -1091,10 +1091,11 @@ class AndroidDevice:
       all_displays: bool, if true will take a screenshot on all connnected
         displays, if false will take a screenshot on the default display.
       device_dir: string, the directory on the device in which the screenshot
-        is kept until it is pulled to the host. The default is in shared
-        storage, where the media provider indexes the file while it exists.
-        Tests that observe media on the device can pass a directory outside
-        shared storage, such as `/data/local/tmp`.
+        is kept until it is pulled to the host. Must already exist and be
+        writable on the device (it is not created automatically). The default is
+        in shared storage, where the media provider indexes the file while it
+        exists. Tests that observe media on the device can pass a directory
+        outside shared storage, such as `/data/local/tmp`.
 
     Returns:
       string, full path to the screenshot file on the host, or
