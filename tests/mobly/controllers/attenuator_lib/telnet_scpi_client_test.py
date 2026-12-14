@@ -34,6 +34,7 @@ class _FakeInstrument:
   def __init__(self, *behaviors):
     self.received = []
     self._behaviors = behaviors
+    self._first_accepted = threading.Event()
     self._server = socket.create_server(('localhost', 0))
     self.port = self._server.getsockname()[1]
     self._thread = threading.Thread(target=self._serve, daemon=True)
@@ -45,8 +46,13 @@ class _FakeInstrument:
         conn, _ = self._server.accept()
       except OSError:
         return
+      self._first_accepted.set()
       with conn:
         self.received.append(behavior(conn))
+
+  def wait_until_accepted(self, timeout=5.0):
+    if not self._first_accepted.wait(timeout):
+      raise TimeoutError('Fake instrument did not accept connection in time.')
 
   def stop_listening(self):
     self._server.close()
@@ -99,6 +105,7 @@ class TelnetScpiClientTest(unittest.TestCase):
         tx_cmd_separator='\r\n', rx_cmd_separator='\r\n'
     )
     client.open('localhost', instrument.port)
+    instrument.wait_until_accepted()
 
     def stop():
       client.close()
@@ -173,6 +180,7 @@ class TelnetScpiClientTest(unittest.TestCase):
     self.addCleanup(instrument.stop)
     client = telnet_scpi_client.TelnetScpiClient(prompt='> ')
     client.open('localhost', instrument.port)
+    instrument.wait_until_accepted()
     self.addCleanup(client.close)
 
     self.assertEqual(client.cmd(':ATT?'), '10.0')
