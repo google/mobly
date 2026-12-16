@@ -1081,6 +1081,32 @@ class AndroidDeviceTest(unittest.TestCase):
     )
 
   @mock.patch(
+      'mobly.controllers.android_device_lib.fastboot.FastbootProxy',
+      return_value=mock_android_device.MockFastbootProxy(1),
+  )
+  @mock.patch('mobly.utils.create_dir')
+  def test_AndroidDevice_take_bug_report_bounds_pull_and_cleanup(
+      self, create_dir_mock, FastbootProxy
+  ):
+    """Verifies the timeout also applies to pulling and removing the file."""
+    adb_proxy = mock_android_device.MockAdbProxy('1')
+    adb_proxy.shell = mock.MagicMock(side_effect=adb_proxy.shell)
+    adb_proxy.pull = mock.MagicMock()
+    with mock.patch(
+        'mobly.controllers.android_device_lib.adb.AdbProxy',
+        return_value=adb_proxy,
+    ):
+      ad = android_device.AndroidDevice(serial='1')
+      output_path = ad.take_bug_report(
+          test_name='test_something', begin_time='sometime', timeout=42
+      )
+
+    adb_proxy.pull.assert_called_once_with(
+        ['/path/bugreport.zip', output_path], timeout=42
+    )
+    adb_proxy.shell.assert_any_call(['rm', '/path/bugreport.zip'], timeout=42)
+
+  @mock.patch(
       'mobly.controllers.android_device_lib.adb.AdbProxy',
       return_value=mock_android_device.MockAdbProxy('1', fail_br=True),
   )
