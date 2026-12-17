@@ -947,6 +947,17 @@ class AdbTest(unittest.TestCase):
           stderr=None,
       )
 
+  def test_has_shell_command_with_timeout(self):
+    with mock.patch.object(adb.AdbProxy, '_exec_cmd') as mock_exec_cmd:
+      mock_exec_cmd.return_value = MOCK_DEFAULT_COMMAND_OUTPUT
+      adb.AdbProxy().has_shell_command(MOCK_SHELL_COMMAND, timeout=5)
+      mock_exec_cmd.assert_called_once_with(
+          ['adb', 'shell', 'command', '-v', MOCK_SHELL_COMMAND],
+          shell=False,
+          timeout=5,
+          stderr=None,
+      )
+
   def test_has_shell_command_with_existing_command(self):
     with mock.patch.object(adb.AdbProxy, '_exec_cmd') as mock_exec_cmd:
       mock_exec_cmd.return_value = MOCK_COMMAND_OUTPUT

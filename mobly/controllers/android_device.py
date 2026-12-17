@@ -1029,8 +1029,9 @@ class AndroidDevice:
       test_name: Name of the test method that triggered this bug report.
       begin_time: Timestamp of when the test started. If not set, then
         this will default to the current time.
-      timeout: float, the number of seconds to wait for bugreport to
-        complete, default is 5min.
+      timeout: float, the number of seconds to wait for each adb command
+        involved (generating the bugreport, pulling it to the host, and
+        removing it from the device) to complete, default is 5min.
       destination: string, path to the directory where the bugreport
         should be saved.
 
@@ -1067,8 +1068,8 @@ class AndroidDevice:
       if not out.startswith('OK'):
         raise DeviceError(self, 'Failed to take bugreport: %s' % out)
       br_out_path = out.split(':')[1].strip()
-      self.adb.pull([br_out_path, full_out_path])
-      self.adb.shell(['rm', br_out_path])
+      self.adb.pull([br_out_path, full_out_path], timeout=timeout)
+      self.adb.shell(['rm', br_out_path], timeout=timeout)
     else:
       # shell=True as this command redirects the stdout to a local file
       # using shell redirection.
