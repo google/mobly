@@ -1,5 +1,67 @@
 # Mobly Release History
 
+## Mobly Release 1.14: Python 3.14 Modernization and Legacy API Cleanup
+
+Major release raising the minimum Python version to 3.14, removing deprecated
+APIs and legacy snippet v1 modules, and adding new assertion, logcat, and
+test-reporting capabilities alongside broad performance and reliability fixes.
+
+### Breaking Changes
+* Require Python 3.14 or newer.
+* Remove deprecated snippet v1 modules: `snippet_client`, `callback_handler`,
+  and `snippet_event` (use `snippet_client_v2` and `callback_handler_v2`).
+* Remove deprecated `test_bed_name` attribute from `TestRunConfig` and
+  `BaseTestClass` (use `testbed_name`).
+* Remove deprecated `TestResultRecord.retry_parent` attribute (use `parent`;
+  the `Retry Parent` YAML summary key is still emitted for compatibility).
+* Remove deprecated `utils.get_available_host_port` and drop the `portpicker`
+  dependency.
+* Remove deprecated `logger.normalize_log_line_timestamp`.
+* Replace the removed stdlib `telnetlib` in the attenuator telnet client with
+  a direct socket implementation.
+* Stop shipping the `tests` package inside the built wheel and publish
+  `README.md` as the package description.
+
+### New
+* Add `LogcatProcessor` utilities for scraping, tailing, and searching logcat
+  lines, with faster file scanning and polling.
+* Emit class-level and run-level timing in `test_summary.yaml` and record class
+  termination signals and errors in `TestClassInfoRecord`.
+* Add `expects.expect_raises` and `expects.expect_raises_regex`, and support
+  using `expects.expect_no_raises` as a decorator.
+* Support regex selectors in `TestRunner.get_full_test_names` and align test
+  listing with selector resolution.
+* Support overriding `repeat` and `retry` counts at runtime via `user_params`.
+* Support setting an `am` command prefix in `SnippetClientV2`.
+* Add `boot_completion_timeout` to `AndroidDevice.reboot` and `handle_reboot`.
+
+### Fixes
+* Preserve test failure state during `teardown_test` and restore traceback
+  logging for test failures in `exec_one_test`.
+* Record non-fatal `BaseException` subclasses as test errors instead of
+  aborting the run, and fix `TestAbortAll` exit codes in test suites.
+* Reduce unnecessary subprocesses and `adb` round-trips across `AndroidDevice`,
+  and eliminate redundant class scans and `deepcopy` overhead in
+  `BaseTestClass` and `TestSummaryWriter`.
+* Keep boot-time logs when the logcat service restarts after a reboot, fix byte
+  offsets in `LogcatProcessor.tail`, and fix millisecond zero-padding in
+  `epoch_to_log_line_timestamp`.
+* Wait for boot completion and check SDK >= 24 instead of probing
+  `bugreportz -v`, and fix `UnboundLocalError` when an optional `AndroidDevice`
+  fails to initialize.
+* Clean up the snippet event client when `SnippetClientV2.stop()` fails, remove
+  `adb` cleanup from the snippet client finalizer, and handle predicates
+  without `__name__` in `waitForEvent`.
+* Avoid `RecursionError` when deep-copying `TestResultRecord` with long parent
+  chains, and support `deepcopy`/`pickle` for `AdbError` and `AdbTimeoutError`.
+* Validate config structure and handle empty YAML sections in `config_parser`,
+  and fix truncated status-block parsing in `BaseInstrumentationTest`.
+* Revive Read the Docs configuration with automatic Sphinx API docs and Python
+  3.14 support.
+
+[Full list of changes](https://github.com/google/mobly/milestone/34?closed=1)
+
+
 ## Mobly Release 1.13.1: Minor Improvements and Bug Fixes
 
 Maintenance release with improvements to Android device controllers and snippets, and various bug fixes.
