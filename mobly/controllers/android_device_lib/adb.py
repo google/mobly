@@ -426,17 +426,26 @@ class AdbProxy:
         time.sleep(DEFAULT_GETPROPS_RETRY_SLEEP_SEC)
     return results
 
-  def has_shell_command(self, command) -> bool:
+  def has_shell_command(self, command, timeout=None) -> bool:
     """Checks to see if a given check command exists on the device.
 
     Args:
       command: A string that is the name of the command to check.
+      timeout: float, the number of seconds to wait for the check to
+        complete. If not set, waits indefinitely.
 
     Returns:
       A boolean that is True if the command exists and False otherwise.
+
+    Raises:
+      AdbTimeoutError: The check did not complete within the timeout.
     """
     try:
-      output = self.shell(['command', '-v', command]).decode('utf-8').strip()
+      output = (
+          self.shell(['command', '-v', command], timeout=timeout)
+          .decode('utf-8')
+          .strip()
+      )
       return command in output
     except AdbError:
       # If the command doesn't exist, then 'command -v' can return
