@@ -47,7 +47,7 @@ WINDOWS_RESERVED_CHARACTERS_REPLACEMENTS = {
 # Note, although the documentation does not specify as such, COM0 and LPT0 are
 # also invalid/reserved filenames.
 WINDOWS_RESERVED_FILENAME_REGEX = re.compile(
-    r'^(CON|PRN|AUX|NUL|(COM|LPT)[0-9])(\.[^.]*)?$', re.IGNORECASE
+    r'^(CON|PRN|AUX|NUL|(COM|LPT)[0-9])(\..*)?$', re.IGNORECASE
 )
 WINDOWS_RESERVED_FILENAME_PREFIX = 'mobly_'
 

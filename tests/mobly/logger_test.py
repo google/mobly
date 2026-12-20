@@ -152,6 +152,18 @@ class LoggerTest(unittest.TestCase):
           logger.sanitize_filename(fake_filename), expected_filename
       )
 
+  def test_sanitize_filename_when_reserved_name_has_several_extensions(self):
+    for fake_filename, expected_filename in [
+        ('nul.tar.gz', 'mobly_nul.tar.gz'),
+        ('COM1.log.txt', 'mobly_COM1.log.txt'),
+        ('con.', 'mobly_con.'),
+        ('nul.tar.gz.txt', 'mobly_nul.tar.gz.txt'),
+        ('connections.tar.gz', 'connections.tar.gz'),
+    ]:
+      self.assertEqual(
+          logger.sanitize_filename(fake_filename), expected_filename
+      )
+
   def test_sanitize_filename_when_prn(self):
     for fake_filename, expected_filename in [
         ('prn', 'mobly_prn'),
