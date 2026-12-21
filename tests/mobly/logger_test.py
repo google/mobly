@@ -156,13 +156,38 @@ class LoggerTest(unittest.TestCase):
     for fake_filename, expected_filename in [
         ('nul.tar.gz', 'mobly_nul.tar.gz'),
         ('COM1.log.txt', 'mobly_COM1.log.txt'),
-        ('con.', 'mobly_con.'),
         ('nul.tar.gz.txt', 'mobly_nul.tar.gz.txt'),
         ('connections.tar.gz', 'connections.tar.gz'),
     ]:
       self.assertEqual(
           logger.sanitize_filename(fake_filename), expected_filename
       )
+
+  def test_sanitize_filename_when_reserved_name_has_special_characters(self):
+    for fake_filename, expected_filename in [
+        ('nul.x?y', 'mobly_nul.x,y'),
+        ('nul.a?b', 'mobly_nul.a,b'),
+        ('nul.a.b?c', 'mobly_nul.a.b,c'),
+    ]:
+      self.assertEqual(
+          logger.sanitize_filename(fake_filename), expected_filename
+      )
+
+  def test_sanitize_filename_when_reserved_name_ends_with_period_or_space(self):
+    for fake_filename, expected_filename in [
+        ('con.', 'mobly_con_'),
+        ('con..', 'mobly_con._'),
+        ('con.txt ', 'mobly_con.txt_'),
+    ]:
+      self.assertEqual(
+          logger.sanitize_filename(fake_filename), expected_filename
+      )
+
+  def test_sanitize_filename_when_reserved_name_over_max_characters(self):
+    fake_filename = 'nul' + '.x' * 130
+    expected_filename = 'mobly_nul' + '.x' * 114
+    self.assertEqual(len(logger.sanitize_filename(fake_filename)), 237)
+    self.assertEqual(logger.sanitize_filename(fake_filename), expected_filename)
 
   def test_sanitize_filename_when_prn(self):
     for fake_filename, expected_filename in [

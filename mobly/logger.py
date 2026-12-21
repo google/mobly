@@ -305,8 +305,9 @@ def _sanitize_windows_filename(filename):
   Returns:
     A filename that should be safe to use on Windows.
   """
+  # Add the prefix before truncating, so that it counts towards the max length.
   if re.match(WINDOWS_RESERVED_FILENAME_REGEX, filename):
-    return WINDOWS_RESERVED_FILENAME_PREFIX + filename
+    filename = WINDOWS_RESERVED_FILENAME_PREFIX + filename
 
   filename = _truncate_filename(filename, WINDOWS_MAX_FILENAME_LENGTH)
 
