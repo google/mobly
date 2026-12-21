@@ -47,7 +47,7 @@ WINDOWS_RESERVED_CHARACTERS_REPLACEMENTS = {
 # Note, although the documentation does not specify as such, COM0 and LPT0 are
 # also invalid/reserved filenames.
 WINDOWS_RESERVED_FILENAME_REGEX = re.compile(
-    r'^(CON|PRN|AUX|NUL|(COM|LPT)[0-9])(\.[^.]*)?$', re.IGNORECASE
+    r'^(CON|PRN|AUX|NUL|(COM|LPT)[0-9])(\..*)?$', re.IGNORECASE
 )
 WINDOWS_RESERVED_FILENAME_PREFIX = 'mobly_'
 
@@ -305,8 +305,9 @@ def _sanitize_windows_filename(filename):
   Returns:
     A filename that should be safe to use on Windows.
   """
+  # Add the prefix before truncating, so that it counts towards the max length.
   if re.match(WINDOWS_RESERVED_FILENAME_REGEX, filename):
-    return WINDOWS_RESERVED_FILENAME_PREFIX + filename
+    filename = WINDOWS_RESERVED_FILENAME_PREFIX + filename
 
   filename = _truncate_filename(filename, WINDOWS_MAX_FILENAME_LENGTH)
 
