@@ -52,7 +52,7 @@ GMT_to_olson = {
     'GMT+3': 'Europe/Moscow',
     'GMT+4': 'Asia/Baku',
     'GMT+5': 'Asia/Oral',
-    'GMT+6': 'Asia/Almaty',
+    'GMT+6': 'Asia/Dhaka',
     'GMT+7': 'Asia/Bangkok',
     'GMT+8': 'Asia/Hong_Kong',
     'GMT+9': 'Asia/Tokyo',
@@ -60,8 +60,22 @@ GMT_to_olson = {
     'GMT+11': 'Pacific/Noumea',
     'GMT+12': 'Pacific/Fiji',
     'GMT+13': 'Pacific/Tongatapu',
+    'GMT+14': 'Pacific/Kiritimati',
+    'GMT-12': 'Etc/GMT+12',
     'GMT-11': 'Pacific/Midway',
     'GMT-10': 'Pacific/Honolulu',
+    # Standard offsets that are not whole hours.
+    'GMT-9:30': 'Pacific/Marquesas',
+    'GMT-3:30': 'America/St_Johns',
+    'GMT+3:30': 'Asia/Tehran',
+    'GMT+4:30': 'Asia/Kabul',
+    'GMT+5:30': 'Asia/Kolkata',
+    'GMT+5:45': 'Asia/Kathmandu',
+    'GMT+6:30': 'Asia/Yangon',
+    'GMT+8:45': 'Australia/Eucla',
+    'GMT+9:30': 'Australia/Darwin',
+    'GMT+10:30': 'Australia/Lord_Howe',
+    'GMT+12:45': 'Pacific/Chatham',
 }
 
 
@@ -161,11 +175,12 @@ def get_timezone_olson_id():
     A string representing one of the Olson IDs of the local (non-DST)
     timezone.
   """
-  tzoffset = int(time.timezone / 3600)
-  if tzoffset <= 0:
-    gmt = f'GMT+{-tzoffset}'
-  else:
-    gmt = f'GMT-{tzoffset}'
+  # time.timezone is seconds west of UTC; keep the minutes (UTC+05:30).
+  offset = -time.timezone // 60
+  hours, minutes = divmod(abs(offset), 60)
+  gmt = f'GMT{"-" if offset < 0 else "+"}{hours}'
+  if minutes:
+    gmt += f':{minutes:02d}'
   return GMT_to_olson[gmt]
 
 

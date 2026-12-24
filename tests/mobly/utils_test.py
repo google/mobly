@@ -13,11 +13,13 @@
 # limitations under the License.
 
 from concurrent import futures
+import datetime
 import io
 import logging
 import multiprocessing
 import os
 import platform
+import re
 import shutil
 import signal
 import subprocess
@@ -26,6 +28,7 @@ import threading
 import time
 import unittest
 from unittest import mock
+import zoneinfo
 
 from mobly import base_test
 from mobly import signals
@@ -921,6 +924,39 @@ class UtilsTest(unittest.TestCase):
       _ = utils.find_subclass_in_module(
           base_test.BaseTestClass, multiple_subclasses_module
       )
+
+  def test_get_timezone_olson_id_keeps_the_minutes(self):
+    # time.timezone is seconds west of UTC.
+    for timezone, expected in [
+        (-9 * 3600, 'Asia/Tokyo'),
+        (-(5 * 3600 + 30 * 60), 'Asia/Kolkata'),
+        (-(5 * 3600 + 45 * 60), 'Asia/Kathmandu'),
+        (-14 * 3600, 'Pacific/Kiritimati'),
+        (3 * 3600 + 30 * 60, 'America/St_Johns'),
+        (8 * 3600, 'US/Pacific'),
+        (0, 'Africa/Casablanca'),
+    ]:
+      with self.subTest(timezone=timezone):
+        with mock.patch.object(time, 'timezone', timezone):
+          self.assertEqual(utils.get_timezone_olson_id(), expected)
+
+  def test_gmt_to_olson_zones_have_their_standard_offset(self):
+    for gmt, olson in utils.GMT_to_olson.items():
+      sign, hours, minutes = re.fullmatch(
+          r'GMT([+-])(\d+)(?::(\d\d))?', gmt
+      ).groups()
+      expected = int(hours) * 60 + int(minutes or 0)
+      expected = -expected if sign == '-' else expected
+      try:
+        zone = zoneinfo.ZoneInfo(olson)
+      except zoneinfo.ZoneInfoNotFoundError:
+        self.skipTest('no time zone database on this host')
+      with self.subTest(gmt=gmt, olson=olson):
+        # The standard offset, in both halves of the year (DST left out).
+        for month in (1, 7):
+          d = datetime.datetime(2026, month, 15, tzinfo=zone)
+          offset = (d.utcoffset() - d.dst()).total_seconds() // 60
+          self.assertEqual(offset, expected)
 
 
 if __name__ == '__main__':
