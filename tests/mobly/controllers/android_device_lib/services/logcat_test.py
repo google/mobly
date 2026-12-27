@@ -751,6 +751,56 @@ class LogcatTest(unittest.TestCase):
       'mobly.controllers.android_device_lib.fastboot.FastbootProxy',
       return_value=mock_android_device.MockFastbootProxy('1'),
   )
+  @mock.patch('mobly.utils.start_standing_subprocess', return_value='process')
+  @mock.patch('mobly.utils.stop_standing_subprocess')
+  def test_create_output_excerpts_after_resume_with_output_file_path(
+      self, stop_proc_mock, start_proc_mock, FastbootProxy, MockAdbProxy
+  ):
+    ad = android_device.AndroidDevice(serial='1')
+
+    def _write_log(path, content):
+      with open(path, 'a', newline='') as f:
+        f.write(content)
+
+    def _create_excerpt(test_name):
+      record = records.TestResultRecord(test_name)
+      record.signature = test_name
+      test_info = runtime_test_info.RuntimeTestInfo(
+          test_name, os.path.join(self.tmp_dir, test_name), record
+      )
+      return logcat_service.create_output_excerpts(test_info)[0]
+
+    log_path = os.path.join(self.tmp_dir, 'custom.txt')
+    _write_log(log_path, 'Before start.\n')
+    logcat_service = logcat.Logcat(ad, logcat.Config(output_file_path=log_path))
+    logcat_service.start()
+
+    _write_log(log_path, 'Before pause.\n')
+    logcat_service.pause()
+    logcat_service.resume()
+    _write_log(log_path, 'After resume.\n')
+    with open(_create_excerpt('test_same_path'), newline='') as f:
+      self.assertEqual(f.read(), 'Before pause.\nAfter resume.\n')
+
+    # The excerpts follow the new file if the path changes during the pause.
+    new_log_path = os.path.join(self.tmp_dir, 'new_custom.txt')
+    _write_log(new_log_path, '')
+    logcat_service.pause()
+    logcat_service.update_config(logcat.Config(output_file_path=new_log_path))
+    logcat_service.resume()
+    _write_log(new_log_path, 'In new file.\n')
+    with open(_create_excerpt('test_new_path'), newline='') as f:
+      self.assertEqual(f.read(), 'In new file.\n')
+    logcat_service.stop()
+
+  @mock.patch(
+      'mobly.controllers.android_device_lib.adb.AdbProxy',
+      return_value=mock_android_device.MockAdbProxy('1'),
+  )
+  @mock.patch(
+      'mobly.controllers.android_device_lib.fastboot.FastbootProxy',
+      return_value=mock_android_device.MockFastbootProxy('1'),
+  )
   @mock.patch('mobly.utils.create_dir')
   @mock.patch('mobly.utils.start_standing_subprocess', return_value='process')
   @mock.patch('mobly.utils.stop_standing_subprocess')
