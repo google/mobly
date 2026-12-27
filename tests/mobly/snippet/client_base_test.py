@@ -322,6 +322,32 @@ class ClientBaseTest(unittest.TestCase):
     with self.assertRaisesRegex(errors.ApiError, 'some_error'):
       self.client._handle_rpc_response('some_rpc', mock_resp_with_error)
 
+  def test_rpc_response_java_error(self):
+    """Test an RPC response whose error is a Java exception."""
+    frames = '\tat com.example.FooSnippet.foo(FooSnippet.java:10)'
+    java_error = (
+        '\n-------------- Java Stacktrace ---------------\n'
+        f'java.lang.IllegalStateException: Wi-Fi is off.\n{frames}\n'
+        '----------------------------------------------'
+    )
+    mock_resp_with_error = {
+        'id': 10,
+        'result': None,
+        'error': java_error,
+        'callback': None,
+    }
+    with self.assertRaises(errors.ApiError) as context:
+      self.client._handle_rpc_response('some_rpc', mock_resp_with_error)
+
+    self.assertEqual(
+        context.exception.description,
+        'java.lang.IllegalStateException: Wi-Fi is off.',
+    )
+    self.assertEqual(
+        context.exception.exception_type, 'java.lang.IllegalStateException'
+    )
+    self.assertEqual(context.exception.stacktrace, frames)
+
   def test_rpc_response_callback(self):
     """Test parsing response function handles the callback field well."""
     # Call handle_callback function if the "callback" field is not None
