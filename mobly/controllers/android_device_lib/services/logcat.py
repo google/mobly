@@ -498,9 +498,10 @@ class Logcat(base_service.BaseService):
         following new output, instead of only the most recent line.
     """
     self._enable_logpersist()
-    if self._config.output_file_path:
+    output_file_path = self._config.output_file_path
+    if output_file_path and output_file_path != self.adb_logcat_file_path:
       self._close_logcat_file()
-      self.adb_logcat_file_path = self._config.output_file_path
+      self.adb_logcat_file_path = output_file_path
     if not self.adb_logcat_file_path:
       f_name = self._ad.generate_filename(
           self.OUTPUT_FILE_TYPE, extension_name='txt'
@@ -572,3 +573,4 @@ class Logcat(base_service.BaseService):
     # Not clearing the log regardless of the config when resuming.
     # Otherwise the logs during the paused time will be lost.
     self._start()
+    self._open_logcat_file()
