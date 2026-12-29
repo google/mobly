@@ -94,7 +94,7 @@ def _validate_config(config):
   required_keys = [KEY_ADDRESS, KEY_MODEL, KEY_PORT, KEY_PATHS]
   for key in required_keys:
     if key not in config:
-      raise Error("Required key %s missing from config %s", (key, config))
+      raise Error("Required key %s missing from config %s" % (key, config))
 
 
 class AttenuatorPath:
